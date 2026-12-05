@@ -1,0 +1,49 @@
+{
+  "stages": [
+    {
+      "name": "lint",
+      "depends on": "",
+      "optional": "false",
+      "description": "Apply formatters, linter, checkstyle, syntax scanner for related the code quality",
+      "allow-failure": "true",
+      "technical stack": "pre-commit",
+      "trigger": "At any pushes for all branches"
+    },
+    {
+      "name": "prepare",
+      "depends on": "",
+      "optional": "true",
+      "description": "Fetch the dependency needed for the next stage.",
+      "allow-failure": "true",
+      "technical stack": "",
+      "trigger": "At any pushes for all branches"
+    },
+    {
+      "name": "test",
+      "depends on": "",
+      "optional": "false",
+      "description": "Apply the unit tests and compute a coverage ratio.",
+      "allow-failure": "true",
+      "technical stack": "pytest",
+      "trigger": "At any pushes for all branches"
+    },
+    {
+      "name": "build",
+      "depends on": "",
+      "optional": "false",
+      "description": "Build the artifact",
+      "allow-failure": "false",
+      "technical stack": "docker CLI (Docker Image) or build python package (Python Package)",
+      "trigger": "At any pushes for all branches"
+    },
+    {
+      "name": "Push",
+      "depends on": "build",
+      "optional": "false",
+      "description": "Verify that the executed actions met the goal and quality standards. Provide feedback if changes are needed.",
+      "allow-failure": "false",
+      "technical stack": "docker CLI",
+      "trigger": "Trigger manually by the user."
+    }
+  ]
+}
