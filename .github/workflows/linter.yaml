@@ -1,22 +1,36 @@
 name: CI Pipeline
 
-on:
-  push:
-    branches: [ main ]
+on: [push]
 
 jobs:
-  yaml-checker:
+  lint:
+    name: "Lint Helm charts"
     runs-on: ubuntu-latest
     steps:
       - name: "Retrieving code source"
         uses: actions/checkout@v4
+      - name: "Set up Helm"
+        uses: azure/setup-helm@v4
+        with:
+          version: "v4.3.0"
       - name: "Linter & Formatter scan of Helm charts"
         run: |
           echo "Starting linting..."
-          pip install uv
-          uv sync
-          echo "Venv initialize, now pre-committing files"
-          uv run pre-commit run check-yaml --all-files
-          uv run pre-commit run end-of-file-fixer --all-files
-          uv run pre-commit run trailing-whitespace --all-files
-          echo "Pre-commit is over."
+          pip install uv==0.12.7
+          uv sync --frozen
+          echo "Venv initialized, now pre-committing Helm YAML files"
+          mapfile -t helm_yaml_files < <(find Infrastructure/basic-tools/helm -type f \( -name "*.yaml" -o -name "*.yml" \) | sort)
+          if [ "${#helm_yaml_files[@]}" -eq 0 ]; then
+            echo "No YAML files found in Infrastructure/basic-tools/helm"
+          else
+            uv run pre-commit run check-yaml --files "${helm_yaml_files[@]}"
+            uv run pre-commit run end-of-file-fixer --files "${helm_yaml_files[@]}"
+            uv run pre-commit run trailing-whitespace --files "${helm_yaml_files[@]}"
+          fi
+          echo "Pre-commit is over. Running helm lint..."
+          while IFS= read -r chart_file; do
+            chart_dir=$(dirname "${chart_file}")
+            echo "Linting Helm chart: ${chart_dir}"
+            helm lint "${chart_dir}"
+          done < <(find Infrastructure/basic-tools/helm -type f -name "Chart.yaml" | sort)
+          echo "Helm lint is over."

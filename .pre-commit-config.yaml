@@ -6,5 +6,5 @@ repos:
       - id: end-of-file-fixer
       - id: check-yaml
         args: [--allow-multiple-documents]
-        exclude: ^templates/ # {{ }} syntax breaks standard YAML parsers
+        exclude: (^|/)templates/ # {{ }} syntax breaks standard YAML parsers
       - id: check-added-large-files
