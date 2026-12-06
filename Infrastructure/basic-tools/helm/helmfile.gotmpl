@@ -1,0 +1,30 @@
+repositories:
+  - name: zot-charts
+    url: registry.homelab.com/charts
+    oci: true
+    plainHttp: true
+
+helmDefaults:
+  createNamespace: true
+  wait: true
+  timeout: 300
+
+releases:
+  - name: zot-registry
+    namespace: kube-dev
+    chart: ./zot-registry
+    values:
+      - ./zot-registry/values.yaml
+
+  - name: traefik
+    namespace: kube-system
+    chart: ./traefik
+    values:
+      - ./traefik/values.yaml
+
+  - name: grafana
+    namespace: kube-monitoring
+    chart: zot-charts/grafana
+    version: "14.4.0"
+    values:
+      - ./grafana/values.yaml
