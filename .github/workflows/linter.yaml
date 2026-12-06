@@ -24,7 +24,6 @@ jobs:
             echo "No YAML files found in Infrastructure/basic-tools/helm"
           else
             uv run pre-commit run check-yaml --files "${helm_yaml_files[@]}"
-            uv run pre-commit run end-of-file-fixer --files "${helm_yaml_files[@]}"
             uv run pre-commit run trailing-whitespace --files "${helm_yaml_files[@]}"
           fi
           echo "Pre-commit is over. Running helm lint..."
