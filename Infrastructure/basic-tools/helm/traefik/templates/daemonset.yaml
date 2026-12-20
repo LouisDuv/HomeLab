@@ -13,7 +13,7 @@ spec:
     matchLabels:
       app.kubernetes.io/name: traefik
       app.kubernetes.io/instance: "traefik-{{ .Values.namespace }}"
-  template: 
+  template:
     metadata:
       annotations:
         prometheus.io/path: /metrics
@@ -100,7 +100,7 @@ spec:
             drop:
             - ALL
             add:
-            - NET_BIND_SERVICE # binding ports 80 and 443 of local host            
+            - NET_BIND_SERVICE # binding ports 80 and 443 of local host
           readOnlyRootFilesystem: true
         volumeMounts:
         - mountPath: /data
