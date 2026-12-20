@@ -1,41 +1,52 @@
 # Infrastructure Basic Tools & Core Services
 
-This directory orchestrates the automated provisioning and deployment of baseline platform services for the Kubernetes cluster. 
+This directory orchestrates the automated provisioning and deployment of baseline platform services for the Kubernetes cluster.
 
-Using **Helm** and **custom/service Helm charts**, these components establish the essential foundational layers required before deploying higher-level workloads, covering container image hosting, vulnerability scanning, observability, and persistent storage/database backends.
-
----
-
-## 📦 Orchestrated Services
-
-The stack is composed of the following core modules:
-
-* **Traefik (`traefik/`)**: A vendor-neutral, OCI-compliant, lightweight container image registry running natively on Kubernetes to host internal container artifacts and images.
-* **Zot Registry (`zot-registry/`)**: A vendor-neutral, OCI-compliant, lightweight container image registry running natively on Kubernetes to host internal container artifacts and images.
-
-More to come !
+Using **Helm** and **custom/native Helm charts**, these components establish the essential foundational layers required before deploying higher-level workloads, covering ingress routing, container image hosting, and observability.
 
 ---
 
-## 🏗️ Deployment Architecture & Standards
+## Core Services
 
-To ensure reproducible deployments and avoid relying on public repositories (downtime, removed versions, or paywall transitions), Helm charts are mirrored to the internal OCI registry (`oci://registry.homelab.com/charts`).
+| Service | Type | Chart Version | Namespace | Role / URL | Values |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `traefik` | Custom (local) | `0.0.1` | `kube-system` | Ingress controller & reverse proxy | [values.yaml](helm/traefik/values.yaml) |
+| `zot-registry` | Custom (local) | `0.0.1` | `kube-dev` | Internal OCI registry (`http://registry.homelab.com`) | [values.yaml](helm/zot-registry/values.yaml) |
+| `grafana` | Native (OCI mirrored) | `14.4.0` | `kube-monitoring` | Observability & dashboards (`http://grafana.homelab.com`) | [values.yaml](helm/grafana/values.yaml) |
 
-### How It Works
+---
 
-* **Immutable charts in the OCI registry:** `.tgz` archives are pulled at a pinned version from upstream and pushed to the private registry using `mirror-chart.sh`.
-* **Lightweight Git repository:** Only override files (`values.yaml`) and deployment configurations are versioned in Git.
-* **Deep-merge overrides:** During deployment, Helm automatically merges the keys defined in the local `values.yaml` with the mirrored chart's default values.
-* **Specific charts:** Specific charts are customed locally to adapt templates
+## Deployment Architecture & Standards
 
-### Usage
+To ensure reproducible deployments and avoid relying on public repositories (downtime, removed versions, or paywall transitions), upstream Helm charts are mirrored to the internal OCI registry (`oci://registry.homelab.com/charts`).
+
+- **Immutable charts in the OCI registry:** `.tgz` archives are pulled at a pinned version from upstream and pushed to the private registry using [mirror-chart.sh](../utils/mirror-chart.sh).
+- **Lightweight Git repository:** For native charts, only override files (`values.yaml`) and deployment configurations are versioned in Git.
+- **Deep-merge overrides:** During deployment, Helm automatically merges the keys defined in the local `values.yaml` with the mirrored chart's default values.
+- **Custom charts:** Maintained locally with their own `Chart.yaml` and `templates/` directory to adapt manifests to the cluster.
+
+---
+
+## Deployment
+
+### 1. Ensure namespaces exist
 
 ```bash
-# 1. Mirror a chart to the internal registry
-./mirror-chart.sh <repo_name> <chart_name> <repo_url> [version]
+./Infrastructure/utils/init-namespace.sh
+```
 
-# 2. Deploy while overriding only the required values
-helm upgrade --install <release> oci://[registry.homelab.com/charts/](https://registry.homelab.com/charts/)<chart_name> \
-  --version <version> \
-  --plain-http \
-  -f values.yaml
+### 2. Mirror a native upstream chart to Zot (when adding or updating)
+
+```bash
+./Infrastructure/utils/mirror-chart.sh <repo_name> <chart_name> <repo_url> [chart_version]
+```
+
+### 3. Deploy all core services with Helmfile
+
+All releases are defined in [helmfile.gotmpl](helm/helmfile.gotmpl):
+
+```bash
+helmfile -f Infrastructure/basic-tools/helm/helmfile.gotmpl sync
+```
+
+*(To deploy a single release: `helmfile -f Infrastructure/basic-tools/helm/helmfile.gotmpl -l name=<release> sync`.)*
