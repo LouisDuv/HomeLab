@@ -3,7 +3,7 @@
 set -euo pipefail
 
 # Namespaces
-NAMESPACES=("kube-dev" "kube-storage" "kube-monitoring")
+NAMESPACES=("kube-dev" "kube-storage" "kube-monitoring" "kube-home")
 
 # If arguments are provided to the script, use those instead:
 if [ "$#" -gt 0 ]; then
